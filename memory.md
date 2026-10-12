@@ -19,7 +19,7 @@
 
 Это дополнение поверх шаблона, не замена нормальной оптимизации. После установки всё выключено — работает только после включения опций и «Применить».
 
-Документация для людей: `readme.md`. Версия в `install/version.php` (сейчас `1.4.1`).
+Документация для людей: `readme.md`. Версия в `install/version.php` (сейчас `1.4.3`).
 
 ## Структура
 
@@ -69,6 +69,7 @@ Main::OnEndBufferContent
   │         ├─ deferGoogleFontsStylesheet (только fonts.googleapis.com link)
   │         ├─ eliminateScriptsGeneralJs  → relocateMatchingHeadScripts(jquery)
   │         ├─ eliminateScriptsAsproJs    → relocateMatchingHeadScripts(speed.min)
+  │         ├─ deferAsproSetTheme         → defer setTheme.php + отложенные PAGES
   │         ├─ cutYandexMetrika
   │         ├─ addLoadingLazyAttributeAllTagsImg
   │         ├─ addDecodingAsyncAttributeAllTagsImg
@@ -86,7 +87,7 @@ Main::OnEndBufferContent
 | **SettingsProvider** | Чтение настроек + ManagedCache | `getOptions`, `getLinksCssStyles`, `getLinksJsScripts`, `clearCache` |
 | **RobotDetector** | UA Lighthouse | `isPageSpeedRobot` |
 | **HtmlBuffer** | Правки разметки для вкладок link/script | `insertAfterOpeningHead`, `addAttributeToMatchingScripts` |
-| **OptionActions** | Runtime опций | `run`, `eliminateStyleSheets…`, `deferGoogleFontsStylesheet`, `makeStylesheetNonBlocking` (private), `eliminateScripts…`, `addLoadingLazy…`, `addDecodingAsync…`, `ensureEliminateScriptsOption`, `ensureImgAttributeOptions` |
+| **OptionActions** | Runtime опций | `run`, `eliminateStyleSheets…`, `deferGoogleFontsStylesheet`, `makeStylesheetNonBlocking` (private), `eliminateScripts…`, `deferAsproSetTheme`, `addLoadingLazy…`, `addDecodingAsync…`, `ensureEliminateScriptsOption`, `ensureImgAttributeOptions` |
 | **OptionsDefinitions** | Каталог опций вкладки | `getAll`, `forPanel`, `getByCode`, `getChildCodes`, `getHiddenOptionCodes`, `toDbRow`, `getInstallRows` |
 | **ScriptDeferral** | Пресеты «отложить» (не путать с вырезать) | `reset`, `deferYandexMetrika`, `deferGoogleAnalytics`, `deferRoistat`, `deferEnvybox`, `deferCalltouch`, `deferCdnInputmask`, `injectRuntime` |
 | **DeferredPresets** | Ensure пресетов defer | `getOptionDefinitions` (из каталога), `ensureOptions` |
@@ -109,6 +110,7 @@ Main::OnEndBufferContent
 - `async`/`defer` вешаются на весь открывающий `<script src="...">`, не на фрагмент `src`.
 - Отложенный CSS: `media="print" onload="this.media='all'"` + `<noscript>` с исходным тегом; `media=print` не трогать повторно (`OptionActions`).
 - **v1.4.2 (2026-10-08):** опция `NONBLOCKING_GOOGLE_FONTS_CSS` («Убрать блокировку рендера у Google Fonts») в `OptionsDefinitions` — только HTML `<link>` на `fonts.googleapis.com` (`deferGoogleFontsStylesheet` / `makeStylesheetNonBlocking`). `@import` в файлах стилей / `<style>` не трогаем (в названии не пишем «CSS», чтобы не путать с этим ограничением). Название и `HINT` в UI — из каталога. Подсказка — иконка «i» + всплывающий `.tools-gps-filed__hint`. Строка опции — при install. Не путать с «Устранить таблицы стилей, блокирующие рендеринг».
+- **v1.4.3 (2026-10-13):** подпункт `DEFER_ASPRO_SETTHEME` («Aspro setTheme.php») под heading eliminate scripts — `OptionActions::deferAsproSetTheme`: `defer` на `<script src="…setTheme.php…">` + обёртка инлайна с `PAGES.FRONT_PAGE`…`CATALOG_PAGE` до `load` скрипта (логика с ProCase\DeferSetThemeScript). Строка в БД — через `ensureEliminateScriptsOption()` (дочерний CODE). Не путать с «Aspro Js» (перенос `speed.min.js`).
 - Lazy / decoding: кандидат LCP = **первое осмысленное** `<img>` (не шум) — его не трогают; остальным осмысленным — атрибут. Шум: внутри `<noscript>`, пиксели счётчиков (`IMG_PIXEL_MARKERS`), нет/`data:` src, только `data-src`, `display:none` / `left:-NNNpx`, `width=1`+`height=1`. Обход через `mapImgTags` + диапазоны noscript.
 - **Img-атрибуты (v1.3.x):** `addDecodingAsyncAttributeAllTagsImg` (+ lazy). Опция авто-`fetchpriority` **удалена** (v1.3.2): эвристика «первый img» ненадёжна (пиксели, неверный LCP); ensure удаляет `ADD_FETCHPRIORITY_HIGH_FIRST_IMG` из БД. Ensure: `OptionActions::ensureImgAttributeOptions()`.
 - Опции типа `function`: реестр `OptionActions::ACTIONS` (имя → class::method); `unserialize` без объектов (`allowed_classes => false`).

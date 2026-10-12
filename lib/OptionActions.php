@@ -10,6 +10,7 @@ class OptionActions
 		'deferGoogleFontsStylesheet' => [self::class, 'deferGoogleFontsStylesheet'],
 		'eliminateScriptsGeneralJs' => [self::class, 'eliminateScriptsGeneralJs'],
 		'eliminateScriptsAsproJs' => [self::class, 'eliminateScriptsAsproJs'],
+		'deferAsproSetTheme' => [self::class, 'deferAsproSetTheme'],
 		'cutYandexMetrika' => [self::class, 'cutYandexMetrika'],
 		'addLoadingLazyAttributeAllTagsImg' => [self::class, 'addLoadingLazyAttributeAllTagsImg'],
 		'addDecodingAsyncAttributeAllTagsImg' => [self::class, 'addDecodingAsyncAttributeAllTagsImg'],
@@ -299,6 +300,50 @@ class OptionActions
 	public static function eliminateScriptsAsproJs(&$content)
 	{
 		self::relocateMatchingHeadScripts($content, self::ASPRO_JS_SRC);
+	}
+
+	/**
+	 * Aspro setTheme.php: defer + отложенная запись PAGES до load скрипта.
+	 */
+	public static function deferAsproSetTheme(&$content): void
+	{
+		if (!is_string($content) || $content === '' || stripos($content, 'setTheme.php') === false) {
+			return;
+		}
+
+		$content = preg_replace_callback(
+			'#<script\b([^>]*\bsrc=(["\'])[^"\']*setTheme\.php(?:\?[^"\']*)?\2[^>]*)>#i',
+			static function (array $m): string {
+				$attrs = $m[1];
+				if (preg_match('/\bdefer\b/i', $attrs)) {
+					return $m[0];
+				}
+
+				return '<script' . $attrs . ' defer>';
+			},
+			$content,
+			1
+		);
+
+		$content = preg_replace_callback(
+			'#arAsproOptions\.PAGES\.FRONT_PAGE\s*=\s*window\[solutionName\]\.PAGES\.FRONT_PAGE\s*=\s*"[^"]*";'
+			. 'arAsproOptions\.PAGES\.BASKET_PAGE\s*=\s*window\[solutionName\]\.PAGES\.BASKET_PAGE\s*=\s*"[^"]*";'
+			. 'arAsproOptions\.PAGES\.ORDER_PAGE\s*=\s*window\[solutionName\]\.PAGES\.ORDER_PAGE\s*=\s*"[^"]*";'
+			. 'arAsproOptions\.PAGES\.PERSONAL_PAGE\s*=\s*window\[solutionName\]\.PAGES\.PERSONAL_PAGE\s*=\s*"[^"]*";'
+			. 'arAsproOptions\.PAGES\.CATALOG_PAGE\s*=\s*window\[solutionName\]\.PAGES\.CATALOG_PAGE\s*=\s*"[^"]*";#',
+			static function (array $m): string {
+				$code = $m[0];
+
+				return '(function(){var apply=function(){if(!window.arAsproOptions||!window[solutionName])return!1;'
+					. $code
+					. 'return!0;};if(!apply()){var s=document.querySelector(\'script[src*="setTheme.php"]\');'
+					. 'if(s)s.addEventListener("load",apply);'
+					. 'else document.addEventListener("DOMContentLoaded",function(){apply()||setTimeout(apply,50);});}'
+					. '})();';
+			},
+			$content,
+			1
+		);
 	}
 
 	/**

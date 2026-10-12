@@ -81,6 +81,19 @@ class OptionsDefinitions
 			],
 			[
 				'ACTIVE' => 'N',
+				'CODE_OPTION' => 'DEFER_ASPRO_SETTHEME',
+				'NAME_OPTION' => 'Aspro setTheme.php',
+				'OPTION_ACTION' => 'deferAsproSetTheme',
+				'OPTION_TYPE' => 'function',
+				'LIMITATION' => 'for-everyone',
+				'PANEL' => 'main',
+				'PARENT' => 'ELIMINATE_SCRIPTS_THAT_BLOCK_DISPLAY',
+				'HINT' => 'Вешает defer на script src="…/setTheme.php…" и откладывает запись PAGES '
+					. '(FRONT/BASKET/ORDER/PERSONAL/CATALOG) до load скрипта — иначе при defer ломаются флаги страницы Aspro. '
+					. 'Не путать с пунктом «Aspro Js» (перенос speed.min.js).',
+			],
+			[
+				'ACTIVE' => 'N',
 				'CODE_OPTION' => 'ADD_LOADING_LAZY_ATTRIBUTE_ALL_TAGS_IMG',
 				'NAME_OPTION' => 'Добавить атрибут loading="lazy" всем тэгам img',
 				'OPTION_ACTION' => 'addLoadingLazyAttributeAllTagsImg',
