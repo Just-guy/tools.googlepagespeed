@@ -346,8 +346,11 @@
 		let running = false;
 		let pauseTimer = null;
 
+		const PSI_WEBDEV_REPORT = 'https://pagespeed.web.dev/report?url=';
+
 		const el = {
 			url: document.getElementById('tools-gps-psi-url'),
+			webDev: document.getElementById('tools-gps-psi-webdev'),
 			urlFromSite: document.getElementById('tools-gps-psi-url-from-site'),
 			labelPrefix: document.getElementById('tools-gps-psi-label-prefix'),
 			key: document.getElementById('tools-gps-psi-api-key'),
@@ -397,6 +400,50 @@
 			if (!el.error) return;
 			el.error.hidden = !msg;
 			el.error.textContent = msg || '';
+		}
+
+		function normalizePsiProbeUrl(raw) {
+			let url = (raw || '').trim();
+			if (!url) {
+				return null;
+			}
+			if (!/^https?:\/\//i.test(url)) {
+				url = 'https://' + url.replace(/^\/+/, '');
+			}
+			try {
+				const parsed = new URL(url);
+				if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+					return null;
+				}
+				if (!parsed.hostname) {
+					return null;
+				}
+				return parsed.href;
+			} catch (e) {
+				return null;
+			}
+		}
+
+		function syncPsiWebDevLink() {
+			if (!el.webDev) {
+				return;
+			}
+			const probeUrl = el.url ? normalizePsiProbeUrl(el.url.value) : null;
+			if (probeUrl) {
+				el.webDev.href = PSI_WEBDEV_REPORT + encodeURIComponent(probeUrl);
+				el.webDev.target = '_blank';
+				el.webDev.rel = 'noopener noreferrer';
+				el.webDev.removeAttribute('aria-disabled');
+				el.webDev.classList.remove('tools-gps-psi__webdev-link--disabled');
+				el.webDev.title = 'Открыть отчёт PageSpeed Insights для URL прогона в новой вкладке';
+				return;
+			}
+			el.webDev.removeAttribute('href');
+			el.webDev.removeAttribute('target');
+			el.webDev.removeAttribute('rel');
+			el.webDev.setAttribute('aria-disabled', 'true');
+			el.webDev.classList.add('tools-gps-psi__webdev-link--disabled');
+			el.webDev.title = 'Укажите корректный URL в поле «URL прогона»';
 		}
 
 		function appendLog(line) {
@@ -769,11 +816,16 @@
 				showError('');
 				if (el.url) {
 					el.url.value = data.url;
+					syncPsiWebDevLink();
 				}
 			}).catch(() => {
 				showError('Сбой запроса домена сайта.');
 			});
 		});
+
+		el.url?.addEventListener('input', syncPsiWebDevLink);
+		el.url?.addEventListener('change', syncPsiWebDevLink);
+		syncPsiWebDevLink();
 
 		function applyKeyUi(hasKey) {
 			if (el.keyStatus) {

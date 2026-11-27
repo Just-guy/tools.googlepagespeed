@@ -1060,6 +1060,19 @@
 	max-width: 260px;
 }
 
+.tools-gps-psi__panel-head {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 16px 24px;
+	margin-bottom: 14px;
+}
+
+.tools-gps-psi__panel-head-text {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
 .tools-gps-psi__title {
 	font-size: 15px;
 	font-weight: 700;
@@ -1067,11 +1080,30 @@
 	margin-bottom: 4px;
 }
 
+.tools-gps-psi__panel-head-text .tools-gps-psi__subtitle {
+	margin-bottom: 0;
+}
+
 .tools-gps-psi__subtitle {
 	font-size: 13px;
 	color: #64748b;
 	line-height: 1.45;
 	margin-bottom: 14px;
+}
+
+.tools-gps-psi__webdev-link {
+	flex: 0 0 auto;
+	white-space: nowrap;
+	text-decoration: none;
+	text-align: center;
+	line-height: 1.2;
+}
+
+.tools-gps-psi__webdev-link--disabled,
+.tools-gps-psi__webdev-link[aria-disabled="true"] {
+	opacity: 0.55;
+	cursor: not-allowed;
+	pointer-events: none;
 }
 
 .tools-gps-psi__row {

@@ -903,8 +903,19 @@ elseif ($DB->GetErrorMessage() != "")
 		<td colspan="10">
 			<div class="tools-gps-psi" id="tools-gps-psi">
 				<div class="tools-gps-psi__panel">
-					<div class="tools-gps-psi__title">Замер разброса lab Performance</div>
-					<div class="tools-gps-psi__subtitle">Серия прогонов PageSpeed Insights API. Сравнивайте «до/после» по медиане.</div>
+					<div class="tools-gps-psi__panel-head">
+						<div class="tools-gps-psi__panel-head-text">
+							<div class="tools-gps-psi__title">Замер разброса lab Performance</div>
+							<div class="tools-gps-psi__subtitle">Серия прогонов PageSpeed Insights API. Сравнивайте «до/после» по медиане.</div>
+						</div>
+						<a
+							class="adm-btn tools-gps-psi__webdev-link tools-gps-psi__webdev-link--disabled"
+							id="tools-gps-psi-webdev"
+							role="button"
+							aria-disabled="true"
+							title="Укажите корректный URL в поле «URL прогона»"
+						>Тест в GooglePageSpeed</a>
+					</div>
 
 					<div class="tools-gps-psi__row">
 						<label class="tools-gps-psi__label" for="tools-gps-psi-url">URL прогона</label>
