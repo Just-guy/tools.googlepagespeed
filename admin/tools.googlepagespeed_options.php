@@ -115,6 +115,7 @@ $typeLinkCssStyles = ['style', 'script', 'font', 'fetch', 'image', 'track'];
 $attributeLinkJsScripts = ['async', 'defer'];
 $randomId = '';
 $active = '';
+$psiProbeUrlError = null;
 
 if ($request["Update"] && check_bitrix_sessid()) {
 	// === GPS options
@@ -261,11 +262,39 @@ if ($request["Update"] && check_bitrix_sessid()) {
 		}
 	}
 
+	if ($request->offsetExists('PSI_PROBE_URL')) {
+		$psiProbeUrlPosted = trim((string)$request->getPost('PSI_PROBE_URL'));
+		if ($psiProbeUrlPosted === '') {
+			Tools\GooglePageSpeed\Psi\Settings::clearProbeUrl();
+		} else {
+			$psiProbeUrlNorm = Tools\GooglePageSpeed\Psi\VarianceStorage::normalizeProbeUrl($psiProbeUrlPosted);
+			if (!empty($psiProbeUrlNorm['ok']) && !empty($psiProbeUrlNorm['url'])) {
+				Tools\GooglePageSpeed\Psi\Settings::setProbeUrl((string)$psiProbeUrlNorm['url']);
+			} else {
+				$psiProbeUrlError = (string)($psiProbeUrlNorm['error'] ?? 'Некорректный URL прогона.');
+			}
+		}
+	}
+
 	Tools\GooglePageSpeed\SettingsProvider::clearCache();
 }
 
 $psiProbe = Tools\GooglePageSpeed\Psi\VarianceStorage::buildProbeUrlFromSite();
 $psiHasApiKey = Tools\GooglePageSpeed\Psi\Settings::hasApiKey();
+$psiProbeUrl = '';
+$psiProbeUrlSaved = Tools\GooglePageSpeed\Psi\Settings::getProbeUrl();
+if ($psiProbeUrlSaved !== '') {
+	$psiProbeUrlFromStore = Tools\GooglePageSpeed\Psi\VarianceStorage::normalizeProbeUrl($psiProbeUrlSaved);
+	if (!empty($psiProbeUrlFromStore['ok']) && !empty($psiProbeUrlFromStore['url'])) {
+		$psiProbeUrl = (string)$psiProbeUrlFromStore['url'];
+	}
+}
+if ($psiProbeUrl === '' && !empty($psiProbe['ok']) && !empty($psiProbe['url'])) {
+	$psiProbeUrl = (string)$psiProbe['url'];
+}
+if ($psiProbeUrlError !== null && $request->offsetExists('PSI_PROBE_URL')) {
+	$psiProbeUrl = trim((string)$request->getPost('PSI_PROBE_URL'));
+}
 
 $APPLICATION->SetTitle('Настройки');
 
@@ -318,7 +347,15 @@ if ($_REQUEST["mess"] == "ok" && $ID > 0)
 if ($message)
 	echo $message->Show();
 elseif ($DB->GetErrorMessage() != "")
-	CAdminMessage::ShowMessage($DB->GetErrorMessage()); ?>
+	CAdminMessage::ShowMessage($DB->GetErrorMessage());
+
+if ($psiProbeUrlError !== null) {
+	CAdminMessage::ShowMessage([
+		'MESSAGE' => htmlspecialcharsbx($psiProbeUrlError),
+		'TYPE' => 'ERROR',
+		'DETAILS' => 'URL прогона не сохранён. Исправьте значение и нажмите «Применить».',
+	]);
+} ?>
 
 <form method="POST" action="<?= $APPLICATION->GetCurPage() ?>?mid=<?php echo ($module_id); ?>&lang=<?= (LANG); ?>" ENCTYPE="multipart/form-data" name="post_form">
 	<?= bitrix_sessid_post() ?>
@@ -924,7 +961,8 @@ elseif ($DB->GetErrorMessage() != "")
 								type="url"
 								class="tools-gps-psi__input"
 								id="tools-gps-psi-url"
-								value="<?= !empty($psiProbe['ok']) && !empty($psiProbe['url']) ? htmlspecialcharsbx($psiProbe['url']) : '' ?>"
+								name="PSI_PROBE_URL"
+								value="<?= htmlspecialcharsbx($psiProbeUrl) ?>"
 								placeholder="https://ideal-mf.ru/"
 								autocomplete="off"
 							>
