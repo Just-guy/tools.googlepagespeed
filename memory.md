@@ -19,7 +19,7 @@
 
 Это дополнение поверх шаблона, не замена нормальной оптимизации. После установки всё выключено — работает только после включения опций и «Применить».
 
-Документация для людей: `readme.md`. Версия в `install/version.php` (сейчас `1.4.3`).
+Документация для людей: `readme.md`. Версия в `install/version.php` (сейчас `1.4.4`).
 
 ## Структура
 
@@ -87,7 +87,7 @@ Main::OnEndBufferContent
 | **SettingsProvider** | Чтение настроек + ManagedCache | `getOptions`, `getLinksCssStyles`, `getLinksJsScripts`, `clearCache` |
 | **RobotDetector** | UA Lighthouse | `isPageSpeedRobot` |
 | **HtmlBuffer** | Правки разметки для вкладок link/script | `insertAfterOpeningHead`, `addAttributeToMatchingScripts` |
-| **OptionActions** | Runtime опций | `run`, `eliminateStyleSheets…`, `deferGoogleFontsStylesheet`, `makeStylesheetNonBlocking` (private), `eliminateScripts…`, `deferAsproSetTheme`, `addLoadingLazy…`, `addDecodingAsync…`, `ensureEliminateScriptsOption`, `ensureImgAttributeOptions` |
+| **OptionActions** | Runtime опций | `run`, `eliminateStyleSheets…`, `deferGoogleFontsStylesheet`, `makeStylesheetNonBlocking` (private), `eliminateScripts…`, `deferAsproSetTheme`, `addLoadingLazy…`, `addDecodingAsync…`, `isImgFetchPriorityHigh` (private), `ensureEliminateScriptsOption`, `ensureImgAttributeOptions` |
 | **OptionsDefinitions** | Каталог опций вкладки | `getAll`, `forPanel`, `getByCode`, `getChildCodes`, `getHiddenOptionCodes`, `toDbRow`, `getInstallRows` |
 | **ScriptDeferral** | Пресеты «отложить» (не путать с вырезать) | `reset`, `deferYandexMetrika`, `deferGoogleAnalytics`, `deferRoistat`, `deferEnvybox`, `deferCalltouch`, `deferCdnInputmask`, `injectRuntime` |
 | **DeferredPresets** | Ensure пресетов defer | `getOptionDefinitions` (из каталога), `ensureOptions` |
@@ -113,6 +113,7 @@ Main::OnEndBufferContent
 - **v1.4.3 (2026-10-13):** подпункт `DEFER_ASPRO_SETTHEME` («Aspro setTheme.php») под heading eliminate scripts — `OptionActions::deferAsproSetTheme`: `defer` на `<script src="…setTheme.php…">` + обёртка инлайна с `PAGES.FRONT_PAGE`…`CATALOG_PAGE` до `load` скрипта (логика с ProCase\DeferSetThemeScript). Строка в БД — через `ensureEliminateScriptsOption()` (дочерний CODE). Не путать с «Aspro Js» (перенос `speed.min.js`).
 - Lazy / decoding: кандидат LCP = **первое осмысленное** `<img>` (не шум) — его не трогают; остальным осмысленным — атрибут. Шум: внутри `<noscript>`, пиксели счётчиков (`IMG_PIXEL_MARKERS`), нет/`data:` src, только `data-src`, `display:none` / `left:-NNNpx`, `width=1`+`height=1`. Обход через `mapImgTags` + диапазоны noscript.
 - **Img-атрибуты (v1.3.x):** `addDecodingAsyncAttributeAllTagsImg` (+ lazy). Опция авто-`fetchpriority` **удалена** (v1.3.2): эвристика «первый img» ненадёжна (пиксели, неверный LCP); ensure удаляет `ADD_FETCHPRIORITY_HIGH_FIRST_IMG` из БД. Ensure: `OptionActions::ensureImgAttributeOptions()`.
+- **v1.4.4 (2026-12-04):** `fetchpriority="high"` на `<img>` — **защищённый маркер**: lazy-опция такой тег не трогает (`OptionActions::isImgFetchPriorityHigh()`). Проверка стоит **после** `$isFirstMeaningful`, иначе high-картинка «съедала» слот первого осмысленного и реальный LCP-кандидат получал lazy. Только `high`; `auto`/`low` не защищаются. Селектор с `(?:^|\s)`, чтобы не ловить `data-fetchpriority`. Логика удалённой v1.3.2 авто-опции сменилась на противоположную: не угадываем LCP — уважаем явную разметку шаблона. `addDecodingAsyncAttributeAllTagsImg` **не** меняли (decoding загрузку не откладывает, конфликта нет).
 - Опции типа `function`: реестр `OptionActions::ACTIONS` (имя → class::method); `unserialize` без объектов (`allowed_classes => false`).
 - Правила (опции / link / script) кешируются в ManagedCache (`SettingsProvider`, `CACHE_DIR = tools_googlepagespeed`, TTL 3600); при сохранении — `SettingsProvider::clearCache()`.
 - Робот PageSpeed: UA содержит `"Lighthouse"` (`RobotDetector::isPageSpeedRobot`). Область «только для робота» — осознанный компромисс, не включать «на всякий случай».

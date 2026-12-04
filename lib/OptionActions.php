@@ -517,6 +517,10 @@ class OptionActions
 				$isFirstMeaningful = false;
 				return $tag;
 			}
+			// fetchpriority="high" — явный сигнал критичности из шаблона, lazy ему противоречит
+			if (self::isImgFetchPriorityHigh($tag)) {
+				return $tag;
+			}
 			if (preg_match('/\b(?:loading|data-src)\s*=/i', $tag)) {
 				return $tag;
 			}
@@ -598,6 +602,18 @@ class OptionActions
 		}
 
 		return false;
+	}
+
+	/**
+	 * Явный приоритет от разработчика: fetchpriority="high" — критичное изображение (обычно LCP).
+	 * Только high; auto/low не защищаем.
+	 */
+	private static function isImgFetchPriorityHigh(string $tag): bool
+	{
+		return (bool)preg_match(
+			'/(?:^|\s)fetchpriority\s*=\s*(?:"high"|\'high\'|high(?=[\s>\/]))/i',
+			$tag
+		);
 	}
 
 	/**
