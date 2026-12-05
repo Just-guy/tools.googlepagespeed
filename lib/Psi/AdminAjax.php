@@ -21,6 +21,8 @@ class AdminAjax
 				return self::saveKey($request);
 			case 'gps_psi_delete_key':
 				return self::deleteKey();
+			case 'gps_psi_save_retry':
+				return self::saveRetry($request);
 			case 'gps_psi_start':
 				return self::start($request);
 			case 'gps_psi_run_one':
@@ -68,6 +70,21 @@ class AdminAjax
 			'ok' => true,
 			'error' => null,
 			'hasKey' => false,
+		];
+	}
+
+	/**
+	 * @return array<string, mixed>
+	 */
+	private static function saveRetry(HttpRequest $request): array
+	{
+		$count = (int)$request->getPost('retry_count');
+		Settings::setRetryCount($count);
+
+		return [
+			'ok' => true,
+			'error' => null,
+			'retryCount' => Settings::getRetryCount(),
 		];
 	}
 
@@ -141,6 +158,7 @@ class AdminAjax
 			'strategies' => $strategies,
 			'queue' => $queue,
 			'total' => count($queue),
+			'retryCount' => Settings::getRetryCount(),
 			'meta' => $created['meta'],
 		];
 	}
@@ -185,6 +203,7 @@ class AdminAjax
 				'ok' => false,
 				'error' => (string)($result['error'] ?: 'Ошибка прогона PSI.'),
 				'httpCode' => (int)($result['httpCode'] ?? 0),
+				'retryable' => (bool)($result['retryable'] ?? false),
 				'runId' => $runId,
 				'strategy' => $strategy,
 				'n' => $n,

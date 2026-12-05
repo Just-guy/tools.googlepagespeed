@@ -281,6 +281,7 @@ if ($request["Update"] && check_bitrix_sessid()) {
 
 $psiProbe = Tools\GooglePageSpeed\Psi\VarianceStorage::buildProbeUrlFromSite();
 $psiHasApiKey = Tools\GooglePageSpeed\Psi\Settings::hasApiKey();
+$psiRetryCount = Tools\GooglePageSpeed\Psi\Settings::getRetryCount();
 $psiProbeUrl = '';
 $psiProbeUrlSaved = Tools\GooglePageSpeed\Psi\Settings::getProbeUrl();
 if ($psiProbeUrlSaved !== '') {
@@ -1026,6 +1027,29 @@ if ($psiProbeUrlError !== null) {
 								placeholder="например: до правок / после LCP"
 								title="Попадёт в начало названия серии в списке (необязательно)"
 							>
+						</div>
+						<div class="tools-gps-psi__field">
+							<div class="tools-gps-psi__label-row">
+								<label class="tools-gps-psi__label" for="tools-gps-psi-retry">Повторы при таймауте</label>
+								<span class="tools-gps-filed__hint-wrap">
+									<button
+										type="button"
+										class="tools-gps-filed__hint-btn"
+										aria-label="Подсказка"
+										aria-describedby="tools-gps-hint-psi-retry"
+									>
+										<svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+											<circle cx="7" cy="7" r="7" fill="currentColor"/>
+											<path d="M7 4v3.5M7 9.5v.5" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/>
+										</svg>
+									</button>
+									<span class="tools-gps-filed__hint" role="tooltip" id="tools-gps-hint-psi-retry">
+										Сколько раз заново прогнать шаг серии, если PSI ответил таймаутом/сетевой ошибкой или 5xx.
+										0 — выключено. Сохраняется автоматически.
+									</span>
+								</span>
+							</div>
+							<input type="number" class="tools-gps-psi__input tools-gps-psi__input--n" id="tools-gps-psi-retry" min="0" max="5" value="<?= (int)$psiRetryCount ?>">
 						</div>
 						<div class="tools-gps-psi__field">
 							<span class="tools-gps-psi__label">Устройства</span>

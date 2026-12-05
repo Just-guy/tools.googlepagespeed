@@ -26,6 +26,7 @@ class ApiClient
 	 *   ok: bool,
 	 *   error: ?string,
 	 *   httpCode: int,
+	 *   retryable: bool,
 	 *   body: ?array,
 	 *   metrics: ?array{
 	 *     score: int,
@@ -84,27 +85,35 @@ class ApiClient
 			$msg = is_array($err) && $err !== []
 				? implode('; ', array_map('strval', $err))
 				: 'Пустой ответ PSI API.';
-			return self::fail(self::sanitizeErrorMessage($msg), $httpCode);
+			// Сетевой сбой / таймаут — имеет смысл повторить прогон
+			return self::fail(self::sanitizeErrorMessage($msg), $httpCode, null, true);
 		}
 
 		try {
 			$body = Json::decode($raw);
 		} catch (\Throwable $e) {
-			return self::fail('Не удалось разобрать JSON ответа PSI.', $httpCode);
+			// Обрыв ответа на середине (частая картина при таймауте) — повторимо
+			return self::fail('Не удалось разобрать JSON ответа PSI.', $httpCode, null, true);
 		}
 
 		if (!is_array($body)) {
-			return self::fail('Некорректный JSON ответа PSI.', $httpCode);
+			return self::fail('Некорректный JSON ответа PSI.', $httpCode, null, true);
 		}
 
 		if (isset($body['error']) && is_array($body['error'])) {
 			$message = (string)($body['error']['message'] ?? 'Ошибка PSI API');
 			$code = (int)($body['error']['code'] ?? $httpCode);
-			return self::fail(self::sanitizeErrorMessage($message), $code > 0 ? $code : $httpCode);
+			$effectiveCode = $code > 0 ? $code : $httpCode;
+			return self::fail(
+				self::sanitizeErrorMessage($message),
+				$effectiveCode,
+				null,
+				$effectiveCode >= 500
+			);
 		}
 
 		if ($httpCode < 200 || $httpCode >= 300) {
-			return self::fail('HTTP ' . $httpCode . ' от PSI API.', $httpCode, $body);
+			return self::fail('HTTP ' . $httpCode . ' от PSI API.', $httpCode, $body, $httpCode >= 500);
 		}
 
 		if (!isset($body['lighthouseResult']) || !is_array($body['lighthouseResult'])) {
@@ -120,6 +129,7 @@ class ApiClient
 			'ok' => true,
 			'error' => null,
 			'httpCode' => $httpCode,
+			'retryable' => false,
 			'body' => $body,
 			'metrics' => $metrics,
 		];
@@ -196,14 +206,16 @@ class ApiClient
 
 	/**
 	 * @param array<string, mixed>|null $body
-	 * @return array{ok: bool, error: string, httpCode: int, body: ?array, metrics: null}
+	 * @param bool $retryable true для сетевых сбоев/таймаутов/5xx — шаг можно прогнать заново
+	 * @return array{ok: bool, error: string, httpCode: int, retryable: bool, body: ?array, metrics: null}
 	 */
-	private static function fail(string $error, int $httpCode, ?array $body = null): array
+	private static function fail(string $error, int $httpCode, ?array $body = null, bool $retryable = false): array
 	{
 		return [
 			'ok' => false,
 			'error' => $error,
 			'httpCode' => $httpCode,
+			'retryable' => $retryable,
 			'body' => $body,
 			'metrics' => null,
 		];

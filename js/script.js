@@ -358,6 +358,7 @@
 			saveKey: document.getElementById('tools-gps-psi-save-key'),
 			deleteKey: document.getElementById('tools-gps-psi-delete-key'),
 			n: document.getElementById('tools-gps-psi-n'),
+			retry: document.getElementById('tools-gps-psi-retry'),
 			mobile: document.getElementById('tools-gps-psi-mobile'),
 			desktop: document.getElementById('tools-gps-psi-desktop'),
 			start: document.getElementById('tools-gps-psi-start'),
@@ -469,6 +470,7 @@
 			if (el.urlFromSite) el.urlFromSite.disabled = isRunning;
 			if (el.labelPrefix) el.labelPrefix.disabled = isRunning;
 			if (el.n) el.n.disabled = isRunning;
+			if (el.retry) el.retry.disabled = isRunning;
 			if (el.mobile) el.mobile.disabled = isRunning;
 			if (el.desktop) el.desktop.disabled = isRunning;
 		}
@@ -855,6 +857,27 @@
 			});
 		});
 
+		el.retry?.addEventListener('change', () => {
+			let val = parseInt(el.retry.value, 10);
+			if (Number.isNaN(val)) {
+				val = 0;
+			}
+			val = Math.max(0, Math.min(5, val));
+			el.retry.value = String(val);
+			psiPost('gps_psi_save_retry', {retry_count: val}).then((data) => {
+				if (!data || !data.ok) {
+					showError((data && data.error) || 'Не удалось сохранить число повторов.');
+					return;
+				}
+				showError('');
+				if (el.retry) {
+					el.retry.value = String(data.retryCount);
+				}
+			}).catch(() => {
+				showError('Сбой сохранения числа повторов.');
+			});
+		});
+
 		el.deleteKey?.addEventListener('click', () => {
 			if (!window.confirm('Удалить сохранённый ключ API PSI?')) return;
 			psiPost('gps_psi_delete_key', {}).then((data) => {
@@ -924,6 +947,13 @@
 			setRunningUi(true);
 			setProgress(0, 1);
 
+			// Фиксируем текущее число повторов до старта (поле сохраняется и по change)
+			if (el.retry) {
+				try {
+					await psiPost('gps_psi_save_retry', {retry_count: parseInt(el.retry.value, 10) || 0});
+				} catch (e) { /* старт продолжится с сохранённым значением */ }
+			}
+
 			let startData;
 			try {
 				startData = await psiPost('gps_psi_start', {
@@ -947,7 +977,13 @@
 			const queue = startData.queue || [];
 			const total = queue.length || startData.total || 0;
 			const runId = startData.runId;
+			const retryCount = Math.max(0, parseInt(startData.retryCount, 10) || 0);
+			const RETRY_PAUSE_MS = 10000;
+			const attempts = {};
 			appendLog('Серия ' + runId + ' · ' + (startData.url || '') + ' · шагов: ' + total);
+			if (retryCount > 0) {
+				appendLog('Повторы при таймауте: до ' + retryCount + ' на шаг');
+			}
 			setProgress(0, total);
 
 			let done = 0;
@@ -959,6 +995,7 @@
 					break;
 				}
 				const step = queue[i];
+				const stepKey = step.strategy + ':' + step.n;
 				appendLog('… ' + step.strategy + ' #' + step.n);
 				let one;
 				try {
@@ -968,11 +1005,28 @@
 						n: step.n,
 					});
 				} catch (e) {
+					if (retryCount > 0 && (attempts[stepKey] || 0) < retryCount && !aborted) {
+						attempts[stepKey] = (attempts[stepKey] || 0) + 1;
+						appendLog('↻ Сбой сети на ' + step.strategy + ' #' + step.n
+							+ ', повтор ' + attempts[stepKey] + '/' + retryCount + '…');
+						queue.splice(i + 1, 0, step);
+						await sleep(RETRY_PAUSE_MS);
+						continue;
+					}
 					failed = true;
 					failMessage = 'Сбой сети на прогоне ' + step.strategy + ' #' + step.n;
 					break;
 				}
 				if (!one || !one.ok) {
+					const retryable = !one || !!one.retryable;
+					if (retryable && retryCount > 0 && (attempts[stepKey] || 0) < retryCount && !aborted) {
+						attempts[stepKey] = (attempts[stepKey] || 0) + 1;
+						appendLog('↻ ' + ((one && one.error) || 'Ошибка прогона')
+							+ ' — повтор ' + attempts[stepKey] + '/' + retryCount + '…');
+						queue.splice(i + 1, 0, step);
+						await sleep(RETRY_PAUSE_MS);
+						continue;
+					}
 					failed = true;
 					failMessage = (one && one.error) || ('Ошибка прогона ' + step.strategy + ' #' + step.n);
 					appendLog('✗ ' + failMessage);
