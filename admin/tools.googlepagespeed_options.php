@@ -323,12 +323,18 @@ $APPLICATION->SetTitle('Настройки');
 $gpsCssPath = '/bitrix/css/tools.googlepagespeed/style.css';
 $gpsJsPath = '/bitrix/js/tools.googlepagespeed/script.js';
 $gpsApexPath = '/bitrix/js/tools.googlepagespeed/vendor/apexcharts.min.js';
+$gpsToastJsPath = '/bitrix/js/tools.googlepagespeed/vendor/toastui-editor-all.min.js';
+$gpsToastCssPath = '/bitrix/js/tools.googlepagespeed/vendor/toastui-editor.min.css';
 $gpsCssFs = $_SERVER['DOCUMENT_ROOT'] . $gpsCssPath;
 $gpsJsFs = $_SERVER['DOCUMENT_ROOT'] . $gpsJsPath;
 $gpsApexFs = $_SERVER['DOCUMENT_ROOT'] . $gpsApexPath;
+$gpsToastJsFs = $_SERVER['DOCUMENT_ROOT'] . $gpsToastJsPath;
+$gpsToastCssFs = $_SERVER['DOCUMENT_ROOT'] . $gpsToastCssPath;
 $gpsModuleCss = $_SERVER['DOCUMENT_ROOT'] . '/local/modules/tools.googlepagespeed/css/style.css';
 $gpsModuleJs = $_SERVER['DOCUMENT_ROOT'] . '/local/modules/tools.googlepagespeed/js/script.js';
 $gpsModuleApex = $_SERVER['DOCUMENT_ROOT'] . '/local/modules/tools.googlepagespeed/js/vendor/apexcharts.min.js';
+$gpsModuleToastJs = $_SERVER['DOCUMENT_ROOT'] . '/local/modules/tools.googlepagespeed/js/vendor/toastui-editor-all.min.js';
+$gpsModuleToastCss = $_SERVER['DOCUMENT_ROOT'] . '/local/modules/tools.googlepagespeed/js/vendor/toastui-editor.min.css';
 if (is_file($gpsModuleCss) && (!is_file($gpsCssFs) || filemtime($gpsModuleCss) > (int)@filemtime($gpsCssFs))) {
 	CheckDirPath(dirname($gpsCssFs) . '/');
 	@copy($gpsModuleCss, $gpsCssFs);
@@ -341,8 +347,19 @@ if (is_file($gpsModuleApex) && (!is_file($gpsApexFs) || filemtime($gpsModuleApex
 	CheckDirPath(dirname($gpsApexFs) . '/');
 	@copy($gpsModuleApex, $gpsApexFs);
 }
+if (is_file($gpsModuleToastJs) && (!is_file($gpsToastJsFs) || filemtime($gpsModuleToastJs) > (int)@filemtime($gpsToastJsFs))) {
+	CheckDirPath(dirname($gpsToastJsFs) . '/');
+	@copy($gpsModuleToastJs, $gpsToastJsFs);
+}
+if (is_file($gpsModuleToastCss) && (!is_file($gpsToastCssFs) || filemtime($gpsModuleToastCss) > (int)@filemtime($gpsToastCssFs))) {
+	CheckDirPath(dirname($gpsToastCssFs) . '/');
+	@copy($gpsModuleToastCss, $gpsToastCssFs);
+}
 
 $APPLICATION->SetAdditionalCSS($gpsCssPath);
+if (is_file($gpsToastCssFs) || is_file($gpsModuleToastCss)) {
+	$APPLICATION->SetAdditionalCSS($gpsToastCssPath);
+}
 $APPLICATION->AddHeadString(
 	'<script>window.ToolsGpsAdminConfig=' . Json::encode([
 		'roleLinkCssStyles' => $roleLinkCssStyles,
@@ -355,6 +372,9 @@ $APPLICATION->AddHeadString(
 );
 if (is_file($gpsApexFs) || is_file($gpsModuleApex)) {
 	$APPLICATION->AddHeadScript($gpsApexPath);
+}
+if (is_file($gpsToastJsFs) || is_file($gpsModuleToastJs)) {
+	$APPLICATION->AddHeadScript($gpsToastJsPath);
 }
 $APPLICATION->AddHeadScript($gpsJsPath);
 
