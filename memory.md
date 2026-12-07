@@ -235,6 +235,129 @@ AJAX (POST + sessid, право ≥ `S`): `gps_psi_save_key`, `gps_psi_delete_ke
 
 Рекомендуемый следующий шаг при старте работ: пункты **1, 3–4**.
 
+## Карта опций вкладки «Опции» (оба формата)
+
+Скоуп: галочки со скрина админки (колонки «Опции» + «Отложить скрипты»). Источник: `OptionsDefinitions` + `OptionActions` / `ScriptDeferral`. Общий вход: `OnEndBufferContent` → `Main` → ACTIVE-опции → правка HTML. Область: `for-everyone` / `for-gps-robot`. Heading `ELIMINATE_SCRIPTS…` сам HTML не трогает.
+
+### Формат 1 — потоковая схема
+
+```
+HTML (публичка)
+  │
+  ├─ [CSS] ELIMINATE_STYLE_SHEETS…
+  │     link rel=stylesheet (не alternate, не media=print, без onload)
+  │     → media="print" onload="this.media='…'" + <noscript>исходный</noscript>
+  │
+  ├─ [CSS] NONBLOCKING_GOOGLE_FONTS_CSS
+  │     только <link> href*=fonts.googleapis.com → тот же non-blocking
+  │     (@import в CSS/<style> — вне скоупа)
+  │
+  ├─ [JS heading] Устранить скрипты…
+  │     ├─ Общий JS → sync jquery*.js из <head> → <!--gps-rb-scripts--> сразу после <body>
+  │     ├─ Aspro Js → sync speed.min.js из <head> → тот же блок
+  │     └─ Aspro setTheme.php → defer на src*setTheme.php + обёртка записи PAGES до load
+  │
+  ├─ [IMG] loading=lazy → осмысленные img после первого; шум/первый/fetchpriority=high/уже loading|data-src — skip
+  ├─ [IMG] decoding=async → то же «после первого»; шум/первый/уже decoding|data-src — skip
+  │     (decoding не уважает fetchpriority=high — конфликта с загрузкой нет)
+  │
+  └─ [DEFER panel] пресеты → очередь urls/styles/inlines + stubs
+        └─ injectRuntime перед </body> (data-gps-defer-runtime)
+              gpsRun: idle (rIC timeout 5с) ИЛИ жест
+              (scroll/mousemove/touchstart/keydown/click) — что раньше
+              fallback без rIC: load + 2.5с
+              → append link/script async + inline
+```
+
+Пресеты defer (что снимается из первого кадра → очередь):
+
+| Опция | Ловит | Stub |
+|-------|--------|------|
+| Яндекс.Метрика | `mc.yandex.ru/(metrika\|watch)`, `/bitrix/js/yandex.metrika/`, inline `ym(`/`Ya.Metrika` | `window.ym` (очередь args) |
+| Google Analytics | gtag.js / analytics.js, inline `gtag(` | `dataLayer` + `gtag` |
+| Google Tag Manager | `gtm.js` + inline GTM; noscript-iframe GTM удаляется | `dataLayer` |
+| Roistat | `cloud.roistat.com` + inline; HTML-комменты Roistat/Bitrix24 | нет |
+| Envybox | `cdn.envybox.io` cbk.js/css + inline; коммент obratny zvonok | нет (+ CSS в очередь) |
+| Calltouch | `mod\|api.calltouch.ru` + inline; коммент calltouch | `window.ct` |
+| Inputmask (CDN) | cdnjs `jquery.inputmask` / `inputmask` | нет |
+
+### Формат 2 — карточки (зачем / под капотом / осторожно)
+
+**Устранить таблицы стилей, блокирующие рендеринг** · `ELIMINATE_STYLE_SHEETS_THAT_BLOCK_DISPLAY` · `eliminateStyleSheetsThatBlockDisplay`  
+- **Для чего:** снять render-blocking CSS (аудит «Eliminate render-blocking resources»), ускорить FCP/LCP первого кадра.  
+- **Под капотом:** все `<link rel=stylesheet>` (не alternate) → `media=print` + `onload` восстановление media + `<noscript>` с исходником; уже `media=print` / с `onload` не трогает.  
+- **Осторожно:** возможен FOUC; критический CSS тоже уйдёт в non-blocking — проверять на копии.
+
+**Убрать блокировку рендера у Google Fonts** · `NONBLOCKING_GOOGLE_FONTS_CSS` · `deferGoogleFontsStylesheet`  
+- **Для чего:** точечно fonts.googleapis.com без трогания остальных stylesheet.  
+- **Под капотом:** тот же `makeStylesheetNonBlocking`, фильтр по `href` с `fonts.googleapis.com`.  
+- **Осторожно:** только HTML `<link>`; `@import` в файле/`<style>` не видит — вынести в `<link>`.
+
+**Устранить скрипты…** · heading `ELIMINATE_SCRIPTS_THAT_BLOCK_DISPLAY`  
+- Только UI-группа; Main по `OPTION_TYPE=heading` не вызывает действие.
+
+**Общий JS** · `ELIMINATE_SCRIPTS_GENERAL_JS` · `eliminateScriptsGeneralJs`  
+- **Для чего:** jquery и т.п. не блокируют парсинг в `<head>`.  
+- **Под капотом:** sync `<script src>` из head по regex jquery → перенос в `<!--gps-rb-scripts-->` сразу после `<body>` (не `defer`); async/defer уже стоят — skip.  
+- **Осторожно:** раньше ломало JS; включать осознанно. Порядок с Aspro Js сохраняется общим блоком.
+
+**Aspro Js** · `ELIMINATE_SCRIPTS_ASPRO_JS` · `eliminateScriptsAsproJs`  
+- **Для чего:** убрать render-blocking `speed.min.js` из head.  
+- **Под капотом:** тот же relocate по `/speed.min.js`; в тот же `gps-rb-scripts`.  
+- **Осторожно:** не путать с setTheme.php.
+
+**Aspro setTheme.php** · `DEFER_ASPRO_SETTHEME` · `deferAsproSetTheme`  
+- **Для чего:** setTheme не блокирует head; флаги страниц Aspro не ломаются.  
+- **Под капотом:** `defer` на первый `<script src*setTheme.php>`; inline присваивания `arAsproOptions.PAGES.*` / `window[solutionName].PAGES.*` оборачиваются — apply сразу или на `load` скрипта / DOMContentLoaded+retry.  
+- **Осторожно:** не путать с «Aspro Js»; без обёртки PAGES при defer ломаются FRONT/BASKET/ORDER/PERSONAL/CATALOG.
+
+**loading="lazy" всем img** · `ADD_LOADING_LAZY_ATTRIBUTE_ALL_TAGS_IMG` · `addLoadingLazyAttributeAllTagsImg`  
+- **Для чего:** отложить загрузку нижеfold-картинок (network / LCP чужих img).  
+- **Под капотом:** обход img с учётом noscript; шум (пиксели, data:, 1×1, hidden, только data-src) skip; **первое осмысленное** не трогать; `fetchpriority=high` не получает lazy (проверка после слота «первого»); уже `loading`/`data-src` skip.  
+- **Осторожно:** LCP-кандидат без high и не первый осмысленный может получить lazy — править шаблон/`fetchpriority`.
+
+**decoding="async" остальным img** · `ADD_DECODING_ASYNC_ATTRIBUTE_ALL_TAGS_IMG` · `addDecodingAsyncAttributeAllTagsImg`  
+- **Для чего:** декодирование не на главном потоке у остальных осмысленных img.  
+- **Под капотом:** та же эвристика «после первого»; `fetchpriority` не проверяет (decoding загрузку не откладывает).  
+- **Осторожно:** не замена lazy; на уже декодированных/с data-src — skip.
+
+**Отложить Яндекс.Метрику** · `DEFER_YANDEX_METRIKA` · `ScriptDeferral::deferYandexMetrika`  
+- **Для чего:** убрать Метрику из первого кадра → меньше TBT/unused JS; счётчик позже остаётся.  
+- **Под капотом:** снять matching script → очередь; stub `ym`; общий runtime idle/жест.  
+- **Осторожно:** не вместе с «Вырезать…» на тех же посетителях; нестандартный сниппет может не матчиться; если шаблон уже скрывает Метрику от Lighthouse — модулю нечего откладывать.
+
+**Отложить Google Analytics** · `DEFER_GOOGLE_ANALYTICS` · `deferGoogleAnalytics`  
+- **Для чего:** то же для gtag/analytics.js.  
+- **Под капотом:** очередь + stub `dataLayer`/`gtag` + runtime.  
+- **Осторожно:** не вместе с вырезанием GA; не путать с GTM (`gtm.js`).
+
+**Отложить Google Tag Manager** · `DEFER_GOOGLE_TAG_MANAGER` · `deferGoogleTagManager`  
+- **Для чего:** отложить контейнер GTM (часто тяжёлый TBT).  
+- **Под капотом:** `gtm.js` + inline GTM в очередь; stub `dataLayer`; noscript-iframe GTM вырезается; runtime.  
+- **Осторожно:** теги внутри GTM тоже стартуют позже; не вместе с вырезанием GTM.
+
+**Отложить Roistat** · `DEFER_ROISTAT` · `deferRoistat`  
+- **Для чего:** убрать Roistat (+ интеграцию B24) из критического пути.  
+- **Под капотом:** cloud.roistat.com + inline → очередь; HTML-комменты счётчика/B24 очищаются; stub нет; runtime.  
+- **Осторожно:** без stub ранние вызовы API Roistat до gpsRun упадут/пропадут.
+
+**Отложить Envybox** · `DEFER_ENVYBOX` · `deferEnvybox`  
+- **Для чего:** виджет обратного звонка не в первом кадре.  
+- **Под капотом:** cbk.js + cbk.css в очереди (styles тоже); inline/коммент; runtime подгружает CSS затем JS.  
+- **Осторожно:** виджет появится только после idle/жеста.
+
+**Отложить Calltouch** · `DEFER_CALLTOUCH` · `deferCalltouch`  
+- **Для чего:** calltracking не в критическом пути.  
+- **Под капотом:** calltouch.ru scripts + inline → очередь; stub `ct`; коммент calltouch; runtime.  
+- **Осторожно:** номера/подмена до gpsRun могут не успеть; init на сайте должен терпеть stub.
+
+**Отложить Inputmask (CDN)** · `DEFER_CDN_INPUTMASK` · `deferCdnInputmask`  
+- **Для чего:** тяжёлый CDN inputmask не в первом кадре.  
+- **Под капотом:** только src cdnjs inputmask → очередь; stub нет; runtime.  
+- **Осторожно:** маски на поляхх до gpsRun не работают; локальный/не-cdnjs inputmask не ловится.
+
+Общее для всей правой колонки: **не путать с «Вырезать…»** (скрытые `YANDEX_METRIKA` / `GOOGLE_ANALYTICS` / `GOOGLE_TAG_MANAGER`); один runtime на все включённые пресеты; триггер — idle **или** первое взаимодействие — что раньше.
+
 ## Учёт времени (работы по модулю)
 
 | Дата | Задача | Минуты | Старт–конец (MSK) |
