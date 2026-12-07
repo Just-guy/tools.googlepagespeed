@@ -1067,7 +1067,13 @@ if ($psiProbeUrlError !== null) {
 						<div class="tools-gps-psi__progress-bar"><div class="tools-gps-psi__progress-fill" id="tools-gps-psi-progress-fill"></div></div>
 						<div class="tools-gps-psi__progress-text" id="tools-gps-psi-progress-text">0 / 0</div>
 					</div>
-					<div class="tools-gps-psi__log" id="tools-gps-psi-log" hidden></div>
+					<div class="tools-gps-psi__log-panel" id="tools-gps-psi-log-panel" hidden>
+						<div class="tools-gps-psi__timer" id="tools-gps-psi-timer" aria-live="polite">
+							<span class="tools-gps-psi__timer-label">Время серии</span>
+							<span class="tools-gps-psi__timer-value" id="tools-gps-psi-timer-value">00:00</span>
+						</div>
+						<div class="tools-gps-psi__log" id="tools-gps-psi-log"></div>
+					</div>
 					<div class="tools-gps-psi__error" id="tools-gps-psi-error" hidden></div>
 				</div>
 

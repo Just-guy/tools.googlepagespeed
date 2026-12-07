@@ -366,6 +366,9 @@
 			progress: document.getElementById('tools-gps-psi-progress'),
 			progressFill: document.getElementById('tools-gps-psi-progress-fill'),
 			progressText: document.getElementById('tools-gps-psi-progress-text'),
+			logPanel: document.getElementById('tools-gps-psi-log-panel'),
+			timer: document.getElementById('tools-gps-psi-timer'),
+			timerValue: document.getElementById('tools-gps-psi-timer-value'),
 			log: document.getElementById('tools-gps-psi-log'),
 			error: document.getElementById('tools-gps-psi-error'),
 			runs: document.getElementById('tools-gps-psi-runs'),
@@ -447,9 +450,58 @@
 			el.webDev.title = 'Укажите корректный URL в поле «URL прогона»';
 		}
 
+		let runTimerStartedAt = 0;
+		let runTimerInterval = null;
+		let runElapsedMs = 0;
+
+		function formatElapsed(ms) {
+			const totalSec = Math.max(0, Math.floor(ms / 1000));
+			const h = Math.floor(totalSec / 3600);
+			const m = Math.floor((totalSec % 3600) / 60);
+			const s = totalSec % 60;
+			const pad = (n) => (n < 10 ? '0' : '') + n;
+			if (h > 0) {
+				return h + ':' + pad(m) + ':' + pad(s);
+			}
+			return pad(m) + ':' + pad(s);
+		}
+
+		function updateRunTimerDisplay() {
+			if (!runTimerStartedAt) return;
+			runElapsedMs = Date.now() - runTimerStartedAt;
+			if (el.timerValue) {
+				el.timerValue.textContent = formatElapsed(runElapsedMs);
+			}
+		}
+
+		function startRunTimer() {
+			if (runTimerInterval) {
+				clearInterval(runTimerInterval);
+				runTimerInterval = null;
+			}
+			runTimerStartedAt = Date.now();
+			runElapsedMs = 0;
+			if (el.logPanel) el.logPanel.hidden = false;
+			if (el.timerValue) el.timerValue.textContent = '00:00';
+			runTimerInterval = setInterval(updateRunTimerDisplay, 1000);
+		}
+
+		function stopRunTimer() {
+			if (runTimerInterval) {
+				clearInterval(runTimerInterval);
+				runTimerInterval = null;
+			}
+			if (runTimerStartedAt) {
+				runElapsedMs = Date.now() - runTimerStartedAt;
+			}
+			const label = formatElapsed(runElapsedMs);
+			if (el.timerValue) el.timerValue.textContent = label;
+			return label;
+		}
+
 		function appendLog(line) {
 			if (!el.log) return;
-			el.log.hidden = false;
+			if (el.logPanel) el.logPanel.hidden = false;
 			el.log.textContent += (el.log.textContent ? '\n' : '') + line;
 			el.log.scrollTop = el.log.scrollHeight;
 		}
@@ -924,10 +976,6 @@
 		el.start?.addEventListener('click', async () => {
 			if (running) return;
 			showError('');
-			if (el.log) {
-				el.log.hidden = false;
-				el.log.textContent = '';
-			}
 
 			const strategies = [];
 			if (el.mobile?.checked) strategies.push('mobile');
@@ -980,6 +1028,8 @@
 			const retryCount = Math.max(0, parseInt(startData.retryCount, 10) || 0);
 			const RETRY_PAUSE_MS = 10000;
 			const attempts = {};
+			if (el.log) el.log.textContent = '';
+			startRunTimer();
 			appendLog('Серия ' + runId + ' · ' + (startData.url || '') + ' · шагов: ' + total);
 			if (retryCount > 0) {
 				appendLog('Повторы при таймауте: до ' + retryCount + ' на шаг');
@@ -1045,6 +1095,7 @@
 			}
 
 			clearPause();
+			const elapsed = stopRunTimer();
 			const finalStatus = failed ? 'error' : (aborted ? 'stopped' : 'done');
 			let fin;
 			try {
@@ -1054,15 +1105,17 @@
 				});
 			} catch (e) {
 				setRunningUi(false);
+				appendLog('Finalize не удался · ' + elapsed);
 				showError('Прогоны частично выполнены, но finalize не удался.');
 				return;
 			}
 
 			setRunningUi(false);
 			if (!fin || !fin.ok) {
+				appendLog('Ошибка завершения · ' + elapsed);
 				showError((fin && fin.error) || failMessage || 'Ошибка завершения серии.');
 			} else {
-				appendLog('Готово · статус: ' + finalStatus);
+				appendLog('Готово · статус: ' + finalStatus + ' · ' + elapsed);
 				if (failMessage) {
 					showError(failMessage);
 				}

@@ -1219,18 +1219,44 @@
 	color: #64748b;
 }
 
+.tools-gps-psi__log-panel {
+	margin-bottom: 8px;
+	border-radius: 6px;
+	overflow: hidden;
+	background: #0f172a;
+}
+
+.tools-gps-psi__timer {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 12px;
+	padding: 8px 12px;
+	border-bottom: 1px solid #1e293b;
+	color: #94a3b8;
+	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+	font-size: 12px;
+	line-height: 1.45;
+}
+
+.tools-gps-psi__timer-value {
+	color: #38bdf8;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+}
+
 .tools-gps-psi__log {
 	max-height: 160px;
 	overflow: auto;
-	background: #0f172a;
+	background: transparent;
 	color: #e2e8f0;
 	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 	font-size: 12px;
 	line-height: 1.45;
 	padding: 10px 12px;
-	border-radius: 6px;
+	border-radius: 0;
 	white-space: pre-wrap;
-	margin-bottom: 8px;
+	margin-bottom: 0;
 }
 
 .tools-gps-psi__error {
