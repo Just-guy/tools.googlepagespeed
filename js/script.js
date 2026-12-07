@@ -341,7 +341,6 @@
 			return;
 		}
 
-		const PAUSE_MS = 45000;
 		let aborted = false;
 		let running = false;
 		let pauseTimer = null;
@@ -359,6 +358,7 @@
 			deleteKey: document.getElementById('tools-gps-psi-delete-key'),
 			n: document.getElementById('tools-gps-psi-n'),
 			retry: document.getElementById('tools-gps-psi-retry'),
+			pause: document.getElementById('tools-gps-psi-pause'),
 			mobile: document.getElementById('tools-gps-psi-mobile'),
 			desktop: document.getElementById('tools-gps-psi-desktop'),
 			start: document.getElementById('tools-gps-psi-start'),
@@ -523,6 +523,7 @@
 			if (el.labelPrefix) el.labelPrefix.disabled = isRunning;
 			if (el.n) el.n.disabled = isRunning;
 			if (el.retry) el.retry.disabled = isRunning;
+			if (el.pause) el.pause.disabled = isRunning;
 			if (el.mobile) el.mobile.disabled = isRunning;
 			if (el.desktop) el.desktop.disabled = isRunning;
 		}
@@ -930,6 +931,27 @@
 			});
 		});
 
+		el.pause?.addEventListener('change', () => {
+			let val = parseInt(el.pause.value, 10);
+			if (Number.isNaN(val)) {
+				val = 45;
+			}
+			val = Math.max(0, Math.min(300, val));
+			el.pause.value = String(val);
+			psiPost('gps_psi_save_pause', {pause_sec: val}).then((data) => {
+				if (!data || !data.ok) {
+					showError((data && data.error) || 'Не удалось сохранить паузу.');
+					return;
+				}
+				showError('');
+				if (el.pause) {
+					el.pause.value = String(data.pauseSec);
+				}
+			}).catch(() => {
+				showError('Сбой сохранения паузы.');
+			});
+		});
+
 		el.deleteKey?.addEventListener('click', () => {
 			if (!window.confirm('Удалить сохранённый ключ API PSI?')) return;
 			psiPost('gps_psi_delete_key', {}).then((data) => {
@@ -995,10 +1017,19 @@
 			setRunningUi(true);
 			setProgress(0, 1);
 
-			// Фиксируем текущее число повторов до старта (поле сохраняется и по change)
+			// Фиксируем повторы и паузу до старта (поля сохраняются и по change)
 			if (el.retry) {
 				try {
 					await psiPost('gps_psi_save_retry', {retry_count: parseInt(el.retry.value, 10) || 0});
+				} catch (e) { /* старт продолжится с сохранённым значением */ }
+			}
+			if (el.pause) {
+				let pauseVal = parseInt(el.pause.value, 10);
+				if (Number.isNaN(pauseVal)) pauseVal = 45;
+				pauseVal = Math.max(0, Math.min(300, pauseVal));
+				el.pause.value = String(pauseVal);
+				try {
+					await psiPost('gps_psi_save_pause', {pause_sec: pauseVal});
 				} catch (e) { /* старт продолжится с сохранённым значением */ }
 			}
 
@@ -1026,6 +1057,13 @@
 			const total = queue.length || startData.total || 0;
 			const runId = startData.runId;
 			const retryCount = Math.max(0, parseInt(startData.retryCount, 10) || 0);
+			let pauseSec = parseInt(startData.pauseSec, 10);
+			if (Number.isNaN(pauseSec)) {
+				pauseSec = parseInt(el.pause?.value || '45', 10);
+			}
+			if (Number.isNaN(pauseSec)) pauseSec = 45;
+			pauseSec = Math.max(0, Math.min(300, pauseSec));
+			const pauseMs = pauseSec * 1000;
 			const RETRY_PAUSE_MS = 10000;
 			const attempts = {};
 			if (el.log) el.log.textContent = '';
@@ -1034,6 +1072,7 @@
 			if (retryCount > 0) {
 				appendLog('Повторы при таймауте: до ' + retryCount + ' на шаг');
 			}
+			appendLog(pauseSec > 0 ? ('Пауза между шагами: ' + pauseSec + ' с') : 'Пауза между шагами: выключена');
 			setProgress(0, total);
 
 			let done = 0;
@@ -1088,9 +1127,9 @@
 				setProgress(done, total);
 
 				const isLast = i === queue.length - 1;
-				if (!isLast && !aborted) {
-					appendLog('пауза 45 с…');
-					await sleep(PAUSE_MS);
+				if (!isLast && !aborted && pauseSec > 0) {
+					appendLog('пауза ' + pauseSec + ' с…');
+					await sleep(pauseMs);
 				}
 			}
 

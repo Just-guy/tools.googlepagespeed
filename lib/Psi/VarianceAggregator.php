@@ -95,7 +95,7 @@ class VarianceAggregator
 		if ($ctx['when'] !== '') {
 			$html[] = '<li><span class="tools-gps-psi-report__meta-label">Когда</span> ' . $e($ctx['when']) . '</li>';
 		}
-		$html[] = '<li><span class="tools-gps-psi-report__meta-label">Пауза</span> ~45 с между запросами</li>';
+		$html[] = '<li><span class="tools-gps-psi-report__meta-label">Пауза</span> ' . $e($ctx['pauseLabel']) . '</li>';
 		if ($ctx['statusNote'] !== '') {
 			$html[] = '<li class="tools-gps-psi-report__status tools-gps-psi-report__status--' . $e($ctx['status']) . '"><span class="tools-gps-psi-report__meta-label">Статус</span> ' . $e($ctx['statusNote']) . '</li>';
 		}
@@ -193,7 +193,7 @@ class VarianceAggregator
 		if ($ctx['when'] !== '') {
 			$lines[] = '- **Когда:** ' . $ctx['when'];
 		}
-		$lines[] = '- **Пауза:** ~45 с между запросами';
+		$lines[] = '- **Пауза:** ' . $ctx['pauseLabel'];
 		if ($ctx['statusNote'] !== '') {
 			$lines[] = '- **Статус:** ' . $ctx['statusNote'];
 		}
@@ -319,9 +319,16 @@ class VarianceAggregator
 		}
 
 		$labelPrefix = '';
+		$pauseSec = 45;
 		if (is_array($meta)) {
 			$labelPrefix = VarianceStorage::normalizeLabelPrefix((string)($meta['labelPrefix'] ?? ''));
+			if (array_key_exists('pauseSec', $meta)) {
+				$pauseSec = max(0, (int)$meta['pauseSec']);
+			}
 		}
+		$pauseLabel = $pauseSec === 0
+			? 'без паузы между запросами'
+			: '~' . $pauseSec . ' с между запросами';
 
 		return [
 			'url' => $url,
@@ -332,6 +339,8 @@ class VarianceAggregator
 			'when' => $when,
 			'status' => $status,
 			'statusNote' => $statusNote,
+			'pauseSec' => $pauseSec,
+			'pauseLabel' => $pauseLabel,
 			'by' => is_array($summary['byStrategy'] ?? null) ? $summary['byStrategy'] : [],
 		];
 	}

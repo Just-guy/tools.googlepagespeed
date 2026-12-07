@@ -23,6 +23,8 @@ class AdminAjax
 				return self::deleteKey();
 			case 'gps_psi_save_retry':
 				return self::saveRetry($request);
+			case 'gps_psi_save_pause':
+				return self::savePause($request);
 			case 'gps_psi_start':
 				return self::start($request);
 			case 'gps_psi_run_one':
@@ -91,6 +93,21 @@ class AdminAjax
 	/**
 	 * @return array<string, mixed>
 	 */
+	private static function savePause(HttpRequest $request): array
+	{
+		$sec = (int)$request->getPost('pause_sec');
+		Settings::setPauseSec($sec);
+
+		return [
+			'ok' => true,
+			'error' => null,
+			'pauseSec' => Settings::getPauseSec(),
+		];
+	}
+
+	/**
+	 * @return array<string, mixed>
+	 */
 	private static function probeUrl(): array
 	{
 		$probe = VarianceStorage::buildProbeUrlFromSite();
@@ -134,7 +151,8 @@ class AdminAjax
 		}
 
 		$labelPrefix = VarianceStorage::normalizeLabelPrefix((string)$request->getPost('label_prefix'));
-		$created = VarianceStorage::createRun((string)$probe['url'], $n, $strategies, $labelPrefix);
+		$pauseSec = Settings::getPauseSec();
+		$created = VarianceStorage::createRun((string)$probe['url'], $n, $strategies, $labelPrefix, $pauseSec);
 		if (!$created['ok']) {
 			return self::fail((string)($created['error'] ?: 'Не удалось создать серию.'));
 		}
@@ -159,6 +177,7 @@ class AdminAjax
 			'queue' => $queue,
 			'total' => count($queue),
 			'retryCount' => Settings::getRetryCount(),
+			'pauseSec' => $pauseSec,
 			'meta' => $created['meta'],
 		];
 	}

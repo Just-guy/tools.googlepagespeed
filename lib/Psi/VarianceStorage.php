@@ -33,7 +33,7 @@ class VarianceStorage
 	 * @param list<string> $strategies mobile|desktop
 	 * @return array{ok: bool, error: ?string, runId: ?string, path: ?string, meta: ?array}
 	 */
-	public static function createRun(string $url, int $n, array $strategies, string $labelPrefix = ''): array
+	public static function createRun(string $url, int $n, array $strategies, string $labelPrefix = '', int $pauseSec = 45): array
 	{
 		$n = max(1, $n);
 		$strategies = self::normalizeStrategies($strategies);
@@ -42,6 +42,7 @@ class VarianceStorage
 		}
 
 		$labelPrefix = self::normalizeLabelPrefix($labelPrefix);
+		$pauseSec = max(0, min(300, $pauseSec));
 
 		$host = self::hostFromUrl($url);
 		$stamp = self::mskStamp();
@@ -62,6 +63,7 @@ class VarianceStorage
 			'n' => $n,
 			'strategies' => $strategies,
 			'labelPrefix' => $labelPrefix,
+			'pauseSec' => $pauseSec,
 			'status' => 'running',
 			'startedAt' => self::mskNowIso(),
 			'finishedAt' => null,
