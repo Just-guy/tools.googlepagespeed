@@ -41,10 +41,14 @@
 | `lib/ConnectedCssStyle.php` | ORM правил `<link>` (preload и т.п.) |
 | `lib/ConnectedJsScript.php` | ORM правил `<script>` (async/defer) |
 | `include.php` | Автозагрузка классов |
-| `admin/tools.googlepagespeed_options.php` | Админка: Опции / Тэг link / Тэг script / Разброс PSI (+ AJAX) |
+| `admin/tools.googlepagespeed_options.php` | Админка: Опции / link / script / Разброс PSI / Журнал (+ AJAX) |
 | `admin/menu.php` | Пункт меню в «Настройки» |
 | `css/style.css`, `js/script.js` | Статика админки (источник в модуле) |
 | `js/vendor/apexcharts.min.js` | ApexCharts 4.7.0 (графики вкладки «Разброс PSI») |
+| `js/vendor/toastui-editor-all.min.js` (+ `.min.css`) | Toast UI Editor 3.2.2 (вкладка «Журнал») |
+| `lib/DeveloperNotes.php` | Хранилище заметок: module `notes/` + upload |
+| `lib/DeveloperNotesAjax.php` | AJAX `gps_notes_*` |
+| `notes/` | Коробочные заметки модуля: `index.json` + `{id}.md` |
 | `lib/Psi/*` | PSI variance: Settings, ApiClient, VarianceStorage, VarianceAggregator, AdminAjax |
 | `install/` | Установка / удаление; копия admin-stub + css/js в `/bitrix/` |
 
@@ -127,6 +131,14 @@ Main::OnEndBufferContent
 - **Секундомер серии (2026-12-07):** над логом прогона (`#tools-gps-psi-log-panel`) — живой таймер «Время серии» (`mm:ss` / `h:mm:ss`), старт после успешного `gps_psi_start`, стоп перед `finalize`; итог дублируется в последней строке лога (`Готово · статус: … · mm:ss`).
 - **Пауза серии (2026-12-07):** поле «Пауза, с» рядом с «Повторы…» (`Option` `psi_pause_sec`, AJAX `gps_psi_save_pause`, дефолт 45, 0–300). Значение пишется в `meta.pauseSec`; отчёт HTML/MD берёт его (старые серии без поля — fallback 45). JS sleep между шагами из этого значения; 0 — без паузы.
 - **Графики сравнения серий (2026-10-08):** справа от «Результаты серий» — ApexCharts (`js/vendor/apexcharts.min.js` → `/bitrix/js/…/vendor/`, sync по `filemtime`). Ось X — **все сохранённые серии** (не выбранная в dropdown). Performance score и FCP/LCP/TBT/CLS для Mobile/Desktop: у каждой точки **3 бара (min / max / размах)** + **линия медианы**. AJAX `gps_psi_chart_data` → `VarianceStorage::listChartSeries()`. Отчёт слева по-прежнему от выбранной серии.
+- **Заметки разработчика (2026-12-07):** вкладка «Журнал» — доска карточек + модалка Toast UI. Два источника: `notes/` модуля (`__DIR__/../notes`, работает и из `/local/modules`, и из `/bitrix/modules`) и `/upload/tools.googlepagespeed/notes/`. Формат B: `index.json` + `{id}.md`. Новые → upload; правка module-заметки — в модуле; «В модуль» — одна заметка, upload удаляется; дубли id запрещены; удаление из обоих источников; ошибка записи в модуль — только сообщение. Анонс = первые 100 символов body; id = латинский slug; порядок = `index.json` (модуль, затем upload). AJAX: `gps_notes_list|get|save|delete|move_to_module` (POST + sessid, как PSI). Toast UI 3.2.2 в `js/vendor/`, sync в `/bitrix/js/…/vendor/`.
+
+### Developer notes — классы и AJAX
+
+| Класс | Файл | Роль |
+|-------|------|------|
+| `DeveloperNotes` | `lib/DeveloperNotes.php` | list/get/save/delete/move; slug; announce |
+| `DeveloperNotesAjax` | `lib/DeveloperNotesAjax.php` | роутер `gps_notes_*` |
 
 ### PSI variance — классы и AJAX
 
@@ -185,7 +197,7 @@ AJAX (POST + sessid, право ≥ `S`): `gps_psi_save_key`, `gps_psi_delete_ke
 
 ## Админка (UX)
 
-- Вкладки: **Опции**, **Тэг link**, **Тэг script**, **Разброс PSI** (`lib/Psi/*`, AJAX `gps_psi_*`).
+- Вкладки: **Опции**, **Тэг link**, **Тэг script**, **Разброс PSI** (`lib/Psi/*`, AJAX `gps_psi_*`), **Журнал** (заметки, AJAX `gps_notes_*`).
 - CSS/JS — только через Bitrix `Asset` и пути `/bitrix/css|js/tools.googlepagespeed/` (см. «Структура»).
 - На вкладках link/script — справочники (rel и defer/async) по макетам; кнопки «Добавить url» / «Применить» — классы `tools-gps-btn` + `adm-btn-save` (зелёный градиент Bitrix).
 - Кастомный CSS на `.tools-gps-filed` не должен перебивать фон `adm-btn-save` у кнопок сохранения.
@@ -235,6 +247,15 @@ AJAX (POST + sessid, право ≥ `S`): `gps_psi_save_key`, `gps_psi_delete_ke
 14. В селекте `as` добавить **`document`** (уже в примерах prefetch).
 15. ~~Скан / discovery скриптов~~ — сделано (v1.2.0): HTTP-скан + каталог hide/presets.
 16. Тот же сканер для вкладки **link** (stylesheet/font → preload).
+
+### Заметки разработчика (вкладка «Журнал») — бэклог
+
+17. **`updated_at`** в `index.json` / карточке.
+18. Поиск по заголовку/тексту.
+19. Теги и фильтр по тегам.
+20. Pin (закрепить карточку сверху).
+21. Drag-and-drop порядка в `index.json`.
+22. Массовый перенос upload → модуль.
 
 Рекомендуемый следующий шаг при старте работ: пункты **1, 3–4**.
 
