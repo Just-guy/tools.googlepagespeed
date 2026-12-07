@@ -1274,6 +1274,7 @@
 		let sourceBadge = document.getElementById('tools-gps-notes-source-badge');
 		let modalError = document.getElementById('tools-gps-notes-modal-error');
 		let editorMount = document.getElementById('tools-gps-notes-editor');
+		let btnAdd = document.getElementById('tools-gps-notes-add');
 		let btnSave = document.getElementById('tools-gps-notes-save');
 		let btnMove = document.getElementById('tools-gps-notes-move');
 		let btnDelete = document.getElementById('tools-gps-notes-delete');
@@ -1443,6 +1444,9 @@
 					return;
 				}
 				currentId = data.note.id || currentId;
+				if (titleInput && data.note.title) {
+					titleInput.value = data.note.title;
+				}
 				updateSourceUi(data.note.source || currentSource);
 				if (data.notes) {
 					renderNotes(data.notes);
@@ -1452,6 +1456,75 @@
 			}).catch(() => {
 				busy = false;
 				showModalError('Ошибка сети при сохранении.');
+			});
+		}
+
+		function createNewNote() {
+			if (busy) {
+				return;
+			}
+			currentId = '';
+			currentSource = '';
+			if (titleInput) {
+				titleInput.value = '';
+			}
+			updateSourceUi('');
+			openModal();
+			createEditor('');
+		}
+
+		function deleteNote() {
+			if (busy || !currentId) {
+				return;
+			}
+			if (!window.confirm('Удалить заметку «' + (titleInput && titleInput.value ? titleInput.value : currentId) + '»?')) {
+				return;
+			}
+			busy = true;
+			showModalError('');
+			notesPost('gps_notes_delete', { id: currentId }).then((data) => {
+				busy = false;
+				if (!data || !data.ok) {
+					showModalError((data && data.error) || 'Не удалось удалить заметку.');
+					return;
+				}
+				if (data.notes) {
+					renderNotes(data.notes);
+				} else {
+					loadNotes();
+				}
+				closeModal();
+			}).catch(() => {
+				busy = false;
+				showModalError('Ошибка сети при удалении.');
+			});
+		}
+
+		function moveNoteToModule() {
+			if (busy || !currentId || currentSource !== 'upload') {
+				return;
+			}
+			if (!window.confirm('Перенести заметку в папку модуля? Файл в upload будет удалён.')) {
+				return;
+			}
+			busy = true;
+			showModalError('');
+			notesPost('gps_notes_move_to_module', { id: currentId }).then((data) => {
+				busy = false;
+				if (!data || !data.ok || !data.note) {
+					showModalError((data && data.error) || 'Не удалось перенести заметку.');
+					return;
+				}
+				currentId = data.note.id || currentId;
+				updateSourceUi(data.note.source || 'module');
+				if (data.notes) {
+					renderNotes(data.notes);
+				} else {
+					loadNotes();
+				}
+			}).catch(() => {
+				busy = false;
+				showModalError('Ошибка сети при переносе.');
 			});
 		}
 
@@ -1524,8 +1597,20 @@
 			});
 		}
 
+		if (btnAdd) {
+			btnAdd.addEventListener('click', createNewNote);
+		}
+
 		if (btnSave) {
 			btnSave.addEventListener('click', saveNote);
+		}
+
+		if (btnDelete) {
+			btnDelete.addEventListener('click', deleteNote);
+		}
+
+		if (btnMove) {
+			btnMove.addEventListener('click', moveNoteToModule);
 		}
 
 		if (titleInput) {
@@ -1548,14 +1633,8 @@
 			renderNotes: renderNotes,
 			showError: showNotesError,
 			openNote: openNote,
-			openModal: openModal,
+			createNewNote: createNewNote,
 			closeModal: closeModal,
-			createEditor: createEditor,
-			getEditor: function () { return editor; },
-			getCurrentId: function () { return currentId; },
-			setCurrentId: function (id) { currentId = id || ''; },
-			updateSourceUi: updateSourceUi,
-			showModalError: showModalError,
 		};
 
 		loadNotes();
