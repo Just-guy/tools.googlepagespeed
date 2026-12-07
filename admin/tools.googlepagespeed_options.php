@@ -1251,6 +1251,27 @@ if ($psiProbeUrlError !== null) {
 	<input type="hidden" name="lang" value="<?= LANG ?>">
 </form>
 
+<div class="tools-gps-notes-modal" id="tools-gps-notes-modal" hidden>
+	<div class="tools-gps-notes-modal__backdrop" data-notes-close="1"></div>
+	<div class="tools-gps-notes-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="tools-gps-notes-modal-label">
+		<div class="tools-gps-notes-modal__head">
+			<div class="tools-gps-notes-modal__head-main">
+				<label class="tools-gps-notes-modal__label" id="tools-gps-notes-modal-label" for="tools-gps-notes-title">Заголовок</label>
+				<input type="text" class="tools-gps-notes-modal__title-input" id="tools-gps-notes-title" autocomplete="off">
+				<span class="tools-gps-notes__badge" id="tools-gps-notes-source-badge" hidden></span>
+			</div>
+			<input type="button" class="adm-btn" data-notes-close="1" value="Закрыть">
+		</div>
+		<div class="tools-gps-notes-modal__error" id="tools-gps-notes-modal-error" hidden></div>
+		<div class="tools-gps-notes-modal__editor" id="tools-gps-notes-editor"></div>
+		<div class="tools-gps-notes-modal__actions">
+			<input type="button" class="tools-gps-btn adm-btn-save" id="tools-gps-notes-save" value="Сохранить">
+			<input type="button" class="adm-btn" id="tools-gps-notes-move" value="В модуль" hidden>
+			<input type="button" class="adm-btn adm-btn-delete" id="tools-gps-notes-delete" value="Удалить" hidden>
+		</div>
+	</div>
+</div>
+
 <?php $tabControl->End(); ?>
 <?php $tabControl->ShowWarnings("post_form", $message); ?>
 

@@ -1481,6 +1481,116 @@
 	padding: 8px 0;
 }
 
+.tools-gps-notes-modal[hidden] {
+	display: none !important;
+}
+
+.tools-gps-notes-modal {
+	position: fixed;
+	inset: 0;
+	z-index: 1200;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 24px;
+	box-sizing: border-box;
+}
+
+.tools-gps-notes-modal__backdrop {
+	position: absolute;
+	inset: 0;
+	background: rgba(15, 23, 42, 0.45);
+}
+
+.tools-gps-notes-modal__dialog {
+	position: relative;
+	z-index: 1;
+	width: min(960px, 100%);
+	max-height: calc(100vh - 48px);
+	overflow: auto;
+	background: #fff;
+	border-radius: 10px;
+	border: 1px solid #e2e8f0;
+	box-shadow: 0 18px 48px rgba(15, 23, 42, 0.22);
+	padding: 16px 18px 18px;
+	box-sizing: border-box;
+}
+
+.tools-gps-notes-modal__head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	justify-content: space-between;
+	gap: 12px;
+	margin-bottom: 12px;
+}
+
+.tools-gps-notes-modal__head-main {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: 10px;
+	flex: 1 1 240px;
+	min-width: 0;
+}
+
+.tools-gps-notes-modal__label {
+	display: block;
+	width: 100%;
+	font-size: 12px;
+	color: #64748b;
+	margin-bottom: -4px;
+}
+
+.tools-gps-notes-modal__title-input {
+	flex: 1 1 220px;
+	min-width: 160px;
+	max-width: 100%;
+	box-sizing: border-box;
+	margin: 0;
+	padding: 6px 10px;
+	min-height: 32px;
+	border: 1px solid #cbd5e1;
+	border-radius: 4px;
+	background: #fff;
+	color: #0f172a;
+	font-size: 14px;
+	font-weight: 600;
+	line-height: 1.35;
+}
+
+.tools-gps-notes-modal__title-input:focus {
+	border-color: #64748b;
+	outline: none;
+	box-shadow: 0 0 0 3px rgba(148, 163, 184, 0.35);
+}
+
+.tools-gps-notes-modal__error {
+	font-size: 12px;
+	color: #b91c1c;
+	background: #fef2f2;
+	border: 1px solid #fecaca;
+	border-radius: 4px;
+	padding: 8px 10px;
+	margin-bottom: 12px;
+}
+
+.tools-gps-notes-modal__editor {
+	margin-bottom: 14px;
+	min-height: 420px;
+}
+
+.tools-gps-notes-modal__editor .toastui-editor-defaultUI {
+	border-radius: 6px;
+}
+
+.tools-gps-notes-modal__actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	align-items: center;
+}
+
 @media (max-width: 900px) {
 	.tools-gps-psi-charts__grid--2 {
 		grid-template-columns: 1fr;
@@ -1488,5 +1598,14 @@
 
 	.tools-gps-notes__board {
 		grid-template-columns: 1fr;
+	}
+
+	.tools-gps-notes-modal {
+		padding: 12px;
+	}
+
+	.tools-gps-notes-modal__dialog {
+		max-height: calc(100vh - 24px);
+		padding: 12px;
 	}
 }
