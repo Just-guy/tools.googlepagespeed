@@ -1376,8 +1376,117 @@
 	margin-top: 20px;
 }
 
+.tools-gps-notes {
+	max-width: 1100px;
+}
+
+.tools-gps-notes__head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	margin-bottom: 14px;
+}
+
+.tools-gps-notes__title {
+	font-size: 15px;
+	font-weight: 600;
+	color: #1e293b;
+}
+
+.tools-gps-notes__error {
+	font-size: 12px;
+	color: #b91c1c;
+	background: #fef2f2;
+	border: 1px solid #fecaca;
+	border-radius: 4px;
+	padding: 8px 10px;
+	margin-bottom: 12px;
+}
+
+.tools-gps-notes__board {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+	gap: 12px;
+}
+
+.tools-gps-notes__card {
+	appearance: none;
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 8px;
+	width: 100%;
+	margin: 0;
+	padding: 14px;
+	border: 1px solid #e2e8f0;
+	border-radius: 8px;
+	background: #f8fafc;
+	text-align: left;
+	cursor: pointer;
+	color: inherit;
+	font: inherit;
+	box-sizing: border-box;
+	min-height: 120px;
+	transition: border-color .15s ease, background-color .15s ease;
+}
+
+.tools-gps-notes__card:hover {
+	border-color: #94a3b8;
+	background: #f1f5f9;
+}
+
+.tools-gps-notes__card:focus {
+	outline: 2px solid #93c5fd;
+	outline-offset: 1px;
+}
+
+.tools-gps-notes__badge {
+	display: inline-block;
+	padding: 2px 8px;
+	border-radius: 999px;
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 1.2;
+	white-space: nowrap;
+}
+
+.tools-gps-notes__badge--module {
+	color: #1e3a8a;
+	background: #dbeafe;
+}
+
+.tools-gps-notes__badge--upload {
+	color: #854d0e;
+	background: #fef3c7;
+}
+
+.tools-gps-notes__card-title {
+	font-size: 14px;
+	font-weight: 600;
+	color: #0f172a;
+	line-height: 1.35;
+}
+
+.tools-gps-notes__card-announce {
+	font-size: 12px;
+	color: #64748b;
+	line-height: 1.45;
+}
+
+.tools-gps-notes__empty {
+	font-size: 13px;
+	color: #94a3b8;
+	padding: 8px 0;
+}
+
 @media (max-width: 900px) {
 	.tools-gps-psi-charts__grid--2 {
+		grid-template-columns: 1fr;
+	}
+
+	.tools-gps-notes__board {
 		grid-template-columns: 1fr;
 	}
 }

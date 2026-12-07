@@ -119,6 +119,12 @@ $aTabs = [
 		"TAB"   => "Разброс PSI",
 		"ICON"  => "main_user_edit",
 		"TITLE" => "Разброс lab Performance (PSI)"
+	],
+	[
+		"DIV"   => "edit5",
+		"TAB"   => "Журнал",
+		"ICON"  => "main_user_edit",
+		"TITLE" => "Заметки разработчика"
 	]
 ];
 $tabControl = new CAdminTabControl("tabControl", $aTabs);
@@ -1222,6 +1228,22 @@ if ($psiProbeUrlError !== null) {
 				</div>
 			</div>
 						</td>
+	</tr>
+
+	<?php $tabControl->BeginNextTab(); ?>
+
+	<tr>
+		<td colspan="10">
+			<div class="tools-gps-notes" id="tools-gps-notes">
+				<div class="tools-gps-notes__head">
+					<div class="tools-gps-notes__title">Заметки разработчика</div>
+					<input type="button" class="adm-btn" id="tools-gps-notes-add" value="Добавить">
+				</div>
+				<div class="tools-gps-notes__error" id="tools-gps-notes-error" hidden></div>
+				<div class="tools-gps-notes__board" id="tools-gps-notes-board"></div>
+				<div class="tools-gps-notes__empty" id="tools-gps-notes-empty" hidden>Пока нет заметок.</div>
+			</div>
+		</td>
 	</tr>
 
 	<?php $tabControl->Buttons(); ?>

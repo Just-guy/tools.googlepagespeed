@@ -1260,6 +1260,106 @@
 		}
 	})
 
+	;(function initNotesBoard() {
+		let root = document.getElementById('tools-gps-notes');
+		if (!root) {
+			return;
+		}
+
+		let board = document.getElementById('tools-gps-notes-board');
+		let emptyEl = document.getElementById('tools-gps-notes-empty');
+		let errorEl = document.getElementById('tools-gps-notes-error');
+
+		function notesPost(action, fields) {
+			let body = new FormData();
+			body.append('action', action);
+			body.append('sessid', gpsScanSessid);
+			Object.keys(fields || {}).forEach((key) => {
+				let val = fields[key];
+				if (val !== undefined && val !== null) {
+					body.append(key, String(val));
+				}
+			});
+			return fetch(window.location.href, {
+				method: 'POST',
+				body: body,
+				credentials: 'same-origin',
+			}).then((r) => r.json());
+		}
+
+		function showNotesError(msg) {
+			if (!errorEl) {
+				return;
+			}
+			errorEl.hidden = !msg;
+			errorEl.textContent = msg || '';
+		}
+
+		function sourceLabel(source) {
+			return source === 'module' ? 'модуль' : 'upload';
+		}
+
+		function renderNotes(notes) {
+			if (!board) {
+				return;
+			}
+			board.innerHTML = '';
+			let list = Array.isArray(notes) ? notes : [];
+			if (emptyEl) {
+				emptyEl.hidden = list.length > 0;
+			}
+			list.forEach((note) => {
+				let card = document.createElement('button');
+				card.type = 'button';
+				card.className = 'tools-gps-notes__card';
+				card.dataset.id = note.id || '';
+				card.dataset.source = note.source || '';
+
+				let badge = document.createElement('span');
+				badge.className = 'tools-gps-notes__badge tools-gps-notes__badge--' + (note.source === 'module' ? 'module' : 'upload');
+				badge.textContent = sourceLabel(note.source);
+
+				let title = document.createElement('span');
+				title.className = 'tools-gps-notes__card-title';
+				title.textContent = note.title || note.id || '';
+
+				let announce = document.createElement('span');
+				announce.className = 'tools-gps-notes__card-announce';
+				announce.textContent = note.announce || '';
+
+				card.appendChild(badge);
+				card.appendChild(title);
+				card.appendChild(announce);
+				board.appendChild(card);
+			});
+		}
+
+		function loadNotes() {
+			showNotesError('');
+			return notesPost('gps_notes_list', {}).then((data) => {
+				if (!data || !data.ok) {
+					showNotesError((data && data.error) || 'Не удалось загрузить заметки.');
+					renderNotes([]);
+					return data;
+				}
+				renderNotes(data.notes || []);
+				return data;
+			}).catch(() => {
+				showNotesError('Ошибка сети при загрузке заметок.');
+				renderNotes([]);
+			});
+		}
+
+		root._toolsGpsNotes = {
+			reload: loadNotes,
+			notesPost: notesPost,
+			renderNotes: renderNotes,
+			showError: showNotesError,
+		};
+
+		loadNotes();
+	})();
+
 	}
 
 	if (document.readyState === 'loading') {
