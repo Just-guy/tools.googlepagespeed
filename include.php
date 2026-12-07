@@ -16,6 +16,7 @@ Bitrix\Main\Loader::registerAutoloadClasses(
 		'Tools\\GooglePageSpeed\\ScriptScanCatalog'     => 'lib/ScriptScanCatalog.php',
 		'Tools\\GooglePageSpeed\\PageScriptScanner'     => 'lib/PageScriptScanner.php',
 		'Tools\\GooglePageSpeed\\DeveloperNotes'        => 'lib/DeveloperNotes.php',
+		'Tools\\GooglePageSpeed\\DeveloperNotesAjax'    => 'lib/DeveloperNotesAjax.php',
 		'Tools\\GooglePageSpeed\\GPSOptionsTable'       => 'lib/GPSOptions.php',
 		'Tools\\GooglePageSpeed\\ConnectedCssStyleTable' => 'lib/ConnectedCssStyle.php',
 		'Tools\\GooglePageSpeed\\ConnectedJsScriptTable' => 'lib/ConnectedJsScript.php',

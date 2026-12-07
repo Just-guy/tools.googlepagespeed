@@ -78,6 +78,23 @@ if (
 	die();
 }
 
+// AJAX: заметки разработчика
+if (
+	$request->isPost()
+	&& strpos((string)$request->getPost('action'), 'gps_notes_') === 0
+	&& check_bitrix_sessid()
+) {
+	global $APPLICATION;
+
+	$APPLICATION->RestartBuffer();
+	header('Content-Type: application/json; charset=UTF-8');
+
+	echo \Bitrix\Main\Web\Json::encode(
+		Tools\GooglePageSpeed\DeveloperNotesAjax::handle($request)
+	);
+	die();
+}
+
 $aTabs = [
 	[
 		"DIV"   => "edit1",
