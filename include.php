@@ -15,6 +15,7 @@ Bitrix\Main\Loader::registerAutoloadClasses(
 		'Tools\\GooglePageSpeed\\DeferredPresets'       => 'lib/DeferredPresets.php',
 		'Tools\\GooglePageSpeed\\ScriptScanCatalog'     => 'lib/ScriptScanCatalog.php',
 		'Tools\\GooglePageSpeed\\PageScriptScanner'     => 'lib/PageScriptScanner.php',
+		'Tools\\GooglePageSpeed\\DeveloperNotes'        => 'lib/DeveloperNotes.php',
 		'Tools\\GooglePageSpeed\\GPSOptionsTable'       => 'lib/GPSOptions.php',
 		'Tools\\GooglePageSpeed\\ConnectedCssStyleTable' => 'lib/ConnectedCssStyle.php',
 		'Tools\\GooglePageSpeed\\ConnectedJsScriptTable' => 'lib/ConnectedJsScript.php',
