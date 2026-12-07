@@ -11,6 +11,7 @@ Bitrix\Main\Loader::registerAutoloadClasses(
 		'Tools\\GooglePageSpeed\\OptionActions'         => 'lib/OptionActions.php',
 		'Tools\\GooglePageSpeed\\OptionsDefinitions'    => 'lib/OptionsDefinitions.php',
 		'Tools\\GooglePageSpeed\\ScriptDeferral'        => 'lib/ScriptDeferral.php',
+		'Tools\\GooglePageSpeed\\ThirdParty'            => 'lib/ThirdParty.php',
 		'Tools\\GooglePageSpeed\\DeferredPresets'       => 'lib/DeferredPresets.php',
 		'Tools\\GooglePageSpeed\\ScriptScanCatalog'     => 'lib/ScriptScanCatalog.php',
 		'Tools\\GooglePageSpeed\\PageScriptScanner'     => 'lib/PageScriptScanner.php',

@@ -33,6 +33,7 @@
 | `lib/OptionActions.php` | Действия опций + реестр `OPTION_ACTION` |
 | `lib/OptionsDefinitions.php` | Единый каталог опций вкладки «Опции» (PANEL/PARENT/HINT) |
 | `lib/ScriptDeferral.php` | Очередь отложенных скриптов, stubs, runtime |
+| `lib/ThirdParty.php` | Ручной API шаблонов: `printScript` (nowdoc / строка; `when` idle\|load\|interaction; `skipRobot`) — не буфер-хак |
 | `lib/DeferredPresets.php` | Ensure пресетов defer (+ обёртка над OptionsDefinitions) |
 | `lib/ScriptScanCatalog.php` | Реестр сканера: hide (ядро/аналитика) + presets (Jivo и др.) |
 | `lib/PageScriptScanner.php` | HTTP-скан страницы, разбор `<script src>`, классификация |
@@ -90,6 +91,7 @@ Main::OnEndBufferContent
 | **OptionActions** | Runtime опций | `run`, `eliminateStyleSheets…`, `deferGoogleFontsStylesheet`, `makeStylesheetNonBlocking` (private), `eliminateScripts…`, `deferAsproSetTheme`, `addLoadingLazy…`, `addDecodingAsync…`, `isImgFetchPriorityHigh` (private), `ensureEliminateScriptsOption`, `ensureImgAttributeOptions` |
 | **OptionsDefinitions** | Каталог опций вкладки | `getAll`, `forPanel`, `getByCode`, `getChildCodes`, `getHiddenOptionCodes`, `toDbRow`, `getInstallRows` |
 | **ScriptDeferral** | Пресеты «отложить» (не путать с вырезать) | `reset`, `deferYandexMetrika`, `deferGoogleAnalytics`, `deferRoistat`, `deferEnvybox`, `deferCalltouch`, `deferCdnInputmask`, `injectRuntime` |
+| **ThirdParty** | Ручной вывод сторонних скриптов из шаблона/include | `printScript` (`when`: idle\|load\|interaction, `skipRobot`) |
 | **DeferredPresets** | Ensure пресетов defer | `getOptionDefinitions` (из каталога), `ensureOptions` |
 | **PageScriptScanner** | AJAX-скан вкладки «Тэг script» | `scan`, `parseUrlList`, `getPublicOrigin`, `normalizeSrc`, `suggestPublicPart` |
 | **ScriptScanCatalog** | Справочник сканера | `getHideRules`, `getPresets`, `getScanUrlPresets`, `matchHide`, `matchPreset` |
@@ -104,6 +106,7 @@ Main::OnEndBufferContent
 ## Ключевые решения (код)
 
 - **Разбиение `Main` (вариант A):** оркестрация в `Main`, домены — отдельные классы (см. таблицу структуры). Публичный API админки/install/ORM: `SettingsProvider`, `DeferredPresets` (не фасады на `Main`).
+- **`ThirdParty::printScript`:** ручной API для include/шаблонов (не `OnEndBufferContent`). Сниппет передают строкой (nowdoc); опции `when` + `skipRobot`. Не путать с пресетами `ScriptDeferral`.
 - **v1.4.1 (2026-10-08):** опции вкладки «Опции» унифицированы в `OptionsDefinitions` (`PANEL` main/defer, `PARENT` для nested, опциональный `HINT`). Install — `getInstallRows()`; админка рендерит по каталогу (порядок UI не зависит от ID в БД). `DeferredPresets` / ensure — без копий массивов.
 - Обработка только публичного HTML: пропуск admin, AJAX, CLI, ответов без `<head>` (`BufferGuard::shouldSkip`).
 - Preload/`link` вставляются **сразу после** открывающего `<head>`, без затирания тега и атрибутов (`HtmlBuffer`).
